@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 5 Project - 12C3 - Group 5</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+    text-align: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: #090d16;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.25) 0%, transparent 45%),
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  }
+
+  .progress-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    z-index: 1000;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 10%;
+    background: linear-gradient(90deg, #38bdf8, #c084fc);
+    transition: width 0.35s ease;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    z-index: -1;
+    animation: float 8s infinite alternate ease-in-out;
+  }
+  .orb-1 {
+    width: 350px; height: 350px;
+    background: rgba(37, 99, 235, 0.35);
+    top: -80px; left: -80px;
+  }
+  .orb-2 {
+    width: 400px; height: 400px;
+    background: rgba(124, 58, 237, 0.3);
+    bottom: -100px; right: -80px;
+    animation-delay: -4s;
+  }
+  @keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(40px, 30px) scale(1.1); }
+  }
+
+  .slide {
+    display: none;
+    min-height: 100vh;
+    padding: 60px 8% 85px;
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    animation: slideFade 0.45s ease;
+  }
+  .slide.active { display: flex; }
+  @keyframes slideFade {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    font-size: clamp(32px, 4.5vw, 52px);
+    margin: 10px 0 22px;
+    background: linear-gradient(90deg, #38bdf8, #fde68a, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 4px 20px rgba(56, 189, 248, 0.2);
+  }
+  h2 {
+    font-size: clamp(26px, 3.5vw, 38px);
+    color: #38bdf8;
+    margin: 0 0 22px;
+    text-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+  }
+  p, li { font-size: clamp(18px, 2vw, 22px); line-height: 1.55; color: #e2e8f0; }
+  ul { text-align: left; margin: 0; padding-left: 22px; }
+  li { margin-bottom: 10px; }
+
+  .box {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(56, 189, 248, 0.08);
+    padding: 30px 42px;
+    border-radius: 22px;
+    max-width: 920px;
+    width: 100%;
+  }
+
+  /* Khung hiển thị Video trong slide */
+  .video-box {
+    padding: 18px;
+    max-width: 880px;
+  }
+  .slide video {
+    width: 100%;
+    max-height: 64vh;
+    border-radius: 14px;
+    background: #000;
+    border: 2px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    outline: none;
+  }
+
+  /* Modal mở video bất kỳ từ máy */
+  #video-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(5, 8, 15, 0.88);
+    backdrop-filter: blur(10px);
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+  }
+  #video-modal.open { display: flex; }
+
+  .modal-card {
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 20px;
+    padding: 20px 24px 24px;
+    max-width: 920px;
+    width: 100%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  #modal-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #fde68a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .small-btn {
+    background: rgba(56, 189, 248, 0.18);
+    color: #fff;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .small-btn:hover { background: rgba(56, 189, 248, 0.32); }
+  #modal-player {
+    width: 100%;
+    max-height: 68vh;
+    border-radius: 12px;
+    background: #000;
+    outline: none;
+  }
+
+  .members-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    max-width: 600px;
+    margin: 20px auto 0;
+  }
+  .member-card {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    padding: 16px 12px;
+    border-radius: 14px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #fde68a;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s;
+  }
+  .member-card:hover {
+    transform: translateY(-3px);
+    background: rgba(56, 189, 248, 0.2);
+  }
+
+  .content-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    text-align: left;
+  }
+  .text-col { flex: 1.2; }
+  .img-col { flex: 1; text-align: center; }
+  .img-col img {
+    width: 100%;
+    max-width: 350px;
+    height: 235px;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    border: 2px solid rgba(56, 189, 248, 0.5);
+  }
+
+  .nav-btn {
+    position: fixed;
+    bottom: 22px;
+    z-index: 999;
+    padding: 11px 24px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    color: #fff;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .nav-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.6);
+  }
+  #prev { left: 30px; }
+  #next { right: 30px; }
+
+  .top-badge {
+    position: fixed;
+    top: 18px;
+    z-index: 999;
+    font-size: 16px;
+    font-weight: bold;
+    color: #38bdf8;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  #number { right: 30px; cursor: default; }
+  #fullscreen-btn {
+    left: 30px;
+    transition: background 0.2s;
+  }
+  #fullscreen-btn:hover { background: rgba(56, 189, 248, 0.2); }
+  #open-video-btn {
+    left: 168px;
+    color: #fde68a;
+    border-color: rgba(253, 230, 138, 0.4);
+    transition: background 0.2s;
+  }
+  #open-video-btn:hover { background: rgba(253, 230, 138, 0.16); }
+
+  /* HUD & Webcam cho Hand Gesture */
+  #hand-hud {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+  #hand-hud b { color: #fde68a; }
+
+  #hand-cam {
+    position: fixed;
+    bottom: 72px;
+    right: 30px;
+    z-index: 999;
+    width: 160px;
+    height: 120px;
+    object-fit: cover;
+    transform: scaleX(-1);
+    border-radius: 12px;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (max-width: 768px) {
+    .content-row { flex-direction: column; text-align: center; }
+    .members-grid { grid-template-columns: 1fr; }
+    .box { padding: 22px; }
+    #open-video-btn { top: 60px; left: 30px; font-size: 14px; }
+    #hand-hud { font-size: 12px; bottom: 72px; }
+    #hand-cam { width: 120px; height: 90px; bottom: 112px; right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-container">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="glow-orb orb-1"></div>
+<div class="glow-orb orb-2"></div>
+
+<button class="top-badge" id="fullscreen-btn" onclick="toggleFullscreen()" title="Press F for Fullscreen">⛶ Fullscreen</button>
+<button class="top-badge" id="open-video-btn" onclick="triggerVideoPicker()" title="Press V to open a video file">🎬 Open Video</button>
+<div class="top-badge" id="number">1 / 10</div>
+
+<input type="file" id="video-file-input" accept="video/*" style="display:none">
+
+<!-- Modal phát video được mở từ máy -->
+<div id="video-modal" onclick="handleModalBackdropClick(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div id="modal-title">Video Player</div>
+      <div class="modal-actions">
+        <button class="small-btn" onclick="triggerVideoPicker()">📂 Đổi video</button>
+        <button class="small-btn" onclick="closeVideoModal()">✕ Đóng</button>
+      </div>
+    </div>
+    <video id="modal-player" controls playsinline></video>
+  </div>
+</div>
+
+<!-- SLIDE 1: VIDEO INTRO ĐẦU BÀI (Intro1.mp4) -->
+<section class="slide active">
+  <div class="box video-box">
+    <video id="firstVideo" controls autoplay playsinline>
+      <source src="Intro1.mp4" type="video/mp4">
+      Trình duyệt của bạn không hỗ trợ phát video.
+    </video>
+  </div>
+</section>
+
+<!-- SLIDE 2: Giới thiệu nhóm & 4 thành viên -->
+<section class="slide">
+  <h1>WELCOME TO OUR PRESENTATION</h1>
+  <div class="box">
+    <p style="font-size: 25px; margin-top: 0;">
+      <b style="color:#38bdf8;">Class:</b> 12C3 &nbsp;&nbsp;|&nbsp;&nbsp; <b style="color:#38bdf8;">Group:</b> Group 5
+    </p>
+    <p style="color: #cbd5e1; margin-bottom: 10px;"><b>Group Members:</b></p>
+    <div class="members-grid">
+      <div class="member-card">Tiến Minh</div>
+      <div class="member-card">Thanh Hải</div>
+      <div class="member-card">Như Ý</div>
+      <div class="member-card">Quỳnh Diễm</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: Chủ đề -->
+<section class="slide">
+  <p style="color: #38bdf8; font-weight: bold; letter-spacing: 2px; margin-bottom: 5px;">UNIT 5 – THE WORLD OF WORK</p>
+  <h1>A Career We’re Interested In</h1>
+  <div class="box">
+    <p style="font-size: 34px; color: #fde68a; margin: 10px 0;"><b>💻 Software Developer</b></p>
+    <p style="color: #94a3b8; margin-bottom: 0;">Building the digital future through code and innovation</p>
+  </div>
+</section>
+
+<!-- SLIDE 4 -->
+<section class="slide">
+  <h2>What Is a Software Developer?</h2>
+  <div class="box content-row">
+    <div class="text-col">
+      <p>A software developer creates computer programs, websites, and mobile applications.</p>
+      <p>This career is essential because technology is used in almost every area of modern life.</p>
+    </div>
+    <div class="img-col">
+      <img src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=80" alt="Software Developer coding">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5 -->
+<section class="slide">
+  <h2>Main Duties</h2>
+  <div class="box content-row">
+    <div class="text-col">
+      <ul>
+        <li>Design and develop software</li>
+        <li>Write and test computer programs</li>
+        <li>Find and fix bugs (problems)</li>
+        <li>Collaborate with other team members</li>
+        <li>Improve and update applications</li>
+      </ul>
+    </div>
+    <div class="img-col">
+      <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80" alt="Coding and testing software">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6 -->
+<section class="slide">
+  <h2>Necessary Skills</h2>
+  <div class="box content-row">
+    <div class="text-col">
+      <ul>
+        <li>Problem-solving skills</li>
+        <li>Creativity and logical thinking</li>
+        <li>Computer and English skills</li>
+        <li>Teamwork and communication</li>
+        <li>Patience and carefulness</li>
+      </ul>
+    </div>
+    <div class="img-col">
+      <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" alt="Teamwork and problem solving">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 7 -->
+<section class="slide">
+  <h2>Advantages and Challenges</h2>
+  <div class="box content-row">
+    <div class="text-col">
+      <p><b style="color:#4ade80;">Advantages:</b> Many job opportunities, attractive salary, and creative work.</p>
+      <p><b style="color:#f87171;">Challenges:</b> Tight deadlines, long working hours, and rapidly changing technology.</p>
+    </div>
+    <div class="img-col">
+      <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=600&q=80" alt="Modern tech workplace">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 8 -->
+<section class="slide">
+  <h2>Why We Choose This Career</h2>
+  <div class="box content-row">
+    <div class="text-col">
+      <ul>
+        <li>We enjoy exploring and using technology.</li>
+        <li>We like solving logical problems.</li>
+        <li>We want to create useful applications for society.</li>
+        <li>This career has strong future prospects.</li>
+      </ul>
+    </div>
+    <div class="img-col">
+      <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=600&q=80" alt="Creating useful applications">
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 9 -->
+<section class="slide">
+  <h2>Conclusion</h2>
+  <div class="box">
+    <p>Software development is a challenging but promising career.</p>
+    <p style="margin-bottom: 0;">We will study hard and continuously improve our skills to achieve our future career goals.</p>
+  </div>
+</section>
+
+<!-- SLIDE 10: VIDEO CUỐI BÀI (Intro3.mp4) -->
+<section class="slide">
+  <h2 style="color: #fde68a; margin-bottom: 16px;">Thank You For Listening!</h2>
+  <div class="box video-box">
+    <video controls playsinline>
+      <source src="Intro3.mp4" type="video/mp4">
+      Trình duyệt của bạn không hỗ trợ phát video.
+    </video>
+  </div>
+</section>
+
+<div id="hand-hud">
+  Hand: <b id="hand-gesture">NONE</b> | <span id="hand-status">Loading AI...</span> (Left = Next, Right = Prev, Fist = Pause/Play)
+</div>
+<video id="hand-cam" autoplay playsinline muted></video>
+
+<button class="nav-btn" id="prev" onclick="change(-1)">❮ Previous</button>
+<button class="nav-btn" id="next" onclick="change(1)">Next ❯</button>
+
+<script>
+  let slides = document.querySelectorAll(".slide"), i = 0;
+
+  const videoModal = document.getElementById("video-modal");
+  const modalPlayer = document.getElementById("modal-player");
+  const modalTitle = document.getElementById("modal-title");
+  const videoFileInput = document.getElementById("video-file-input");
+  let currentObjectUrl = null;
+
+  function isVideoModalOpen() {
+    return videoModal.classList.contains("open");
+  }
+
+  function triggerVideoPicker() {
+    videoFileInput.click();
+  }
+
+  function openVideoSource(src, title = "Video Player") {
+    document.querySelectorAll("video:not(#hand-cam):not(#modal-player)").forEach(v => v.pause());
+    modalPlayer.src = src;
+    modalTitle.textContent = title;
+    videoModal.classList.add("open");
+    modalPlayer.currentTime = 0;
+    modalPlayer.play().catch(() => {});
+  }
+
+  function closeVideoModal() {
+    videoModal.classList.remove("open");
+    modalPlayer.pause();
+    modalPlayer.removeAttribute("src");
+    modalPlayer.load();
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+    }
+  }
+
+  function handleModalBackdropClick(e) {
+    if (e.target === videoModal) closeVideoModal();
+  }
+
+  videoFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = URL.createObjectURL(file);
+    openVideoSource(currentObjectUrl, file.name);
+    videoFileInput.value = "";
+  });
+
+  function show() {
+    if (isVideoModalOpen()) closeVideoModal();
+    document.querySelectorAll("video:not(#hand-cam)").forEach(v => v.pause());
+
+    slides.forEach(s => s.classList.remove("active"));
+    slides[i].classList.add("active");
+
+    let currentVideo = slides[i].querySelector("video");
+    if (currentVideo) {
+      currentVideo.currentTime = 0;
+      currentVideo.play().catch(() => {});
+    }
+
+    document.getElementById("number").textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById("progressBar").style.width = `${((i + 1) / slides.length) * 100}%`;
+  }
+
+  function change(n) {
+    i = (i + n + slides.length) % slides.length;
+    show();
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  document.onkeydown = e => {
+    if (e.key === "Escape" && isVideoModalOpen()) {
+      closeVideoModal();
+      return;
+    }
+    if (e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      triggerVideoPicker();
+      return;
+    }
+    if (!isVideoModalOpen()) {
+      if (e.key === "ArrowRight" || e.key === "Enter") {
+        e.preventDefault();
+        change(1);
+      }
+      if (e.key === "ArrowLeft") change(-1);
+    }
+    if (e.key.toLowerCase() === "f") toggleFullscreen();
+  };
+</script>
+
+<script type="importmap">
+  {
+    "imports": {
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm"
+    }
+  }
+</script>
+
+<script type="module">
+  import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
+
+  const statusEl = document.getElementById("hand-status");
+  const gestureEl = document.getElementById("hand-gesture");
+  const camVideo = document.getElementById("hand-cam");
+
+  function detectGesture(lm) {
+    const wrist = lm[0];
+    const tips = [8, 12, 16, 20];
+    const pips = [6, 10, 14, 18];
+    let folded = 0;
+
+    for (let idx = 0; idx < tips.length; idx++) {
+      const dTip = Math.hypot(lm[tips[idx]].x - wrist.x, lm[tips[idx]].y - wrist.y);
+      const dPip = Math.hypot(lm[pips[idx]].x - wrist.x, lm[pips[idx]].y - wrist.y);
+      if (dTip < dPip) folded++;
+    }
+    return folded >= 4 ? "FIST" : "OPEN";
+  }
+
+  function getActiveVideo() {
+    if (isVideoModalOpen()) return modalPlayer;
+    return document.querySelector(".slide.active video");
+  }
+
+  try {
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    const handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath:
+          "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
+
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    camVideo.srcObject = stream;
+    statusEl.textContent = "Ready";
+
+    const RIGHT_ZONE = 0.25;
+    const LEFT_ZONE = 0.75;
+    const COOLDOWN_MS = 1100;
+    let lastTriggerTime = 0;
+    let lastGestureTriggerTime = 0;
+    let lastVideoTime = -1;
+
+    function detectLoop(now) {
+      requestAnimationFrame(detectLoop);
+
+      if (camVideo.readyState >= 2 && camVideo.currentTime !== lastVideoTime) {
+        lastVideoTime = camVideo.currentTime;
+        const result = handLandmarker.detectForVideo(camVideo, now);
+
+        if (result.landmarks && result.landmarks.length > 0) {
+          const lm = result.landmarks[0];
+          const gesture = detectGesture(lm);
+          gestureEl.textContent = gesture;
+
+          const activeVid = getActiveVideo();
+          if (activeVid && now - lastGestureTriggerTime > COOLDOWN_MS) {
+            if (gesture === "FIST" && !activeVid.paused) {
+              activeVid.pause();
+              lastGestureTriggerTime = now;
+              statusEl.textContent = "Video Paused";
+            } else if (gesture === "OPEN" && activeVid.paused) {
+              activeVid.play().catch(() => {});
+              lastGestureTriggerTime = now;
+              statusEl.textContent = "Video Playing";
+            }
+          }
+
+          if (!isVideoModalOpen()) {
+            const palmX = lm[9].x;
+            const canTrigger = now - lastTriggerTime > COOLDOWN_MS;
+
+            if (palmX < RIGHT_ZONE) {
+              if (canTrigger) {
+                change(-1);
+                lastTriggerTime = now;
+                statusEl.textContent = "Prev Slide";
+              }
+            } else if (palmX > LEFT_ZONE) {
+              if (canTrigger) {
+                change(1);
+                lastTriggerTime = now;
+                statusEl.textContent = "Next Slide";
+              }
+            } else if (now - lastGestureTriggerTime > 600) {
+              statusEl.textContent = canTrigger ? "Ready" : "Cooldown...";
+            }
+          } else if (now - lastGestureTriggerTime > 600) {
+            statusEl.textContent = "Video Mode";
+          }
+        } else {
+          gestureEl.textContent = "NONE";
+          statusEl.textContent = "No hand";
+        }
+      }
+    }
+
+    requestAnimationFrame(detectLoop);
+  } catch (err) {
+    statusEl.textContent = "Cam/AI unavailable (use buttons or keys)";
+    console.error(err);
+  }
+</script>
+</body>
+</html>
